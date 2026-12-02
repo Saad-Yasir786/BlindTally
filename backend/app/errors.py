@@ -1,0 +1,57 @@
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+NAMES = {
+    400: "bad request",
+    401: "not logged in",
+    403: "not allowed",
+    404: "not found",
+    405: "method not allowed",
+    409: "conflict",
+}
+
+
+def ok(data=None):
+    return {"success": True, "data": data, "error": None}
+
+
+def fail(msg):
+    return {"success": False, "data": None, "error": msg}
+
+
+def reply(status, msg, headers=None):
+    return JSONResponse(fail(msg), status_code=status, headers=headers)
+
+
+def field_msg(e):
+    t = e.get("type", "")
+    if t == "json_invalid":
+        return "body is not valid json"
+    loc = [p for p in e.get("loc", ()) if isinstance(p, str) and p not in ("body", "query", "path")]
+    name = ".".join(loc) or "input"
+    if t == "missing":
+        return f"{name} is required"
+    if t == "extra_forbidden":
+        return f"{name} is not allowed"
+    return f"{name} is invalid"
+
+
+async def on_http_error(request: Request, exc: StarletteHTTPException):
+    msg = NAMES.get(exc.status_code, "error")
+    return reply(exc.status_code, msg, getattr(exc, "headers", None))
+
+
+async def on_validation_error(request: Request, exc: RequestValidationError):
+    msgs = []
+    for e in exc.errors():
+        m = field_msg(e)
+        if m not in msgs:
+            msgs.append(m)
+    return reply(400, "; ".join(msgs[:5]))
+
+
+def install(app: FastAPI):
+    app.add_exception_handler(StarletteHTTPException, on_http_error)
+    app.add_exception_handler(RequestValidationError, on_validation_error)
