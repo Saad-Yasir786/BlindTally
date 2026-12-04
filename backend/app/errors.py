@@ -10,7 +10,16 @@ NAMES = {
     404: "not found",
     405: "method not allowed",
     409: "conflict",
+    413: "payload too large",
+    415: "send json",
+    429: "too many requests",
 }
+
+
+class ApiError(Exception):
+    def __init__(self, status, msg=None):
+        self.status = status
+        self.msg = msg or NAMES.get(status, "error")
 
 
 def ok(data=None):
@@ -21,8 +30,8 @@ def fail(msg):
     return {"success": False, "data": None, "error": msg}
 
 
-def reply(status, msg, headers=None):
-    return JSONResponse(fail(msg), status_code=status, headers=headers)
+def reply(status, msg=None, headers=None):
+    return JSONResponse(fail(msg or NAMES.get(status, "error")), status_code=status, headers=headers)
 
 
 def field_msg(e):
@@ -36,6 +45,10 @@ def field_msg(e):
     if t == "extra_forbidden":
         return f"{name} is not allowed"
     return f"{name} is invalid"
+
+
+async def on_api_error(request: Request, exc: ApiError):
+    return reply(exc.status, exc.msg)
 
 
 async def on_http_error(request: Request, exc: StarletteHTTPException):
@@ -57,6 +70,7 @@ async def on_crash(request: Request, exc: Exception):
 
 
 def install(app: FastAPI):
+    app.add_exception_handler(ApiError, on_api_error)
     app.add_exception_handler(StarletteHTTPException, on_http_error)
     app.add_exception_handler(RequestValidationError, on_validation_error)
     app.add_exception_handler(Exception, on_crash)
