@@ -52,6 +52,11 @@ async def on_validation_error(request: Request, exc: RequestValidationError):
     return reply(400, "; ".join(msgs[:5]))
 
 
+async def on_crash(request: Request, exc: Exception):
+    return reply(500, "server error")
+
+
 def install(app: FastAPI):
     app.add_exception_handler(StarletteHTTPException, on_http_error)
     app.add_exception_handler(RequestValidationError, on_validation_error)
+    app.add_exception_handler(Exception, on_crash)
