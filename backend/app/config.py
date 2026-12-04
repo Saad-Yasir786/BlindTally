@@ -20,6 +20,7 @@ class Settings:
     ballot_key: str
     index_key: str
     server_ip: str
+    cookie_secure: bool
     origins: tuple
 
 
@@ -67,6 +68,12 @@ def load():
     except ValueError:
         errs.append("SERVER_IP must be a valid ip address")
 
+    cs = get("COOKIE_SECURE").lower()
+    if cs not in ("true", "false"):
+        errs.append("COOKIE_SECURE must be true or false")
+    if env == "prod" and cs != "true":
+        errs.append("COOKIE_SECURE must be true when ENV=prod")
+
     origins = tuple(o.strip() for o in get("CORS_ORIGINS").split(",") if o.strip())
     if not origins or any(o == "*" or not o.startswith(("http://", "https://")) for o in origins):
         errs.append("CORS_ORIGINS must be full origins, no wildcard")
@@ -74,7 +81,7 @@ def load():
     if errs:
         raise RuntimeError("bad configuration:\n- " + "\n- ".join(errs))
 
-    return Settings(env, db_url, jwt_secret, fernet_key, ballot_key, index_key, server_ip, origins)
+    return Settings(env, db_url, jwt_secret, fernet_key, ballot_key, index_key, server_ip, cs == "true", origins)
 
 
 settings = load()
