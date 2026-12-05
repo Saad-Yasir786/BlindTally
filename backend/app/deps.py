@@ -18,7 +18,10 @@ def find_user(request: Request, db: Session):
         uid = int(data["sub"])
     except (TypeError, ValueError):
         return None
-    return db.get(User, uid)
+    user = db.get(User, uid)
+    if user is None or data["ver"] != user.token_version:
+        return None
+    return user
 
 
 def optional_user(request: Request, db: Session = Depends(get_db)):

@@ -44,6 +44,8 @@ def field_msg(e):
         return f"{name} is required"
     if t == "extra_forbidden":
         return f"{name} is not allowed"
+    if t.startswith("bt_"):
+        return f"{name} {e['msg']}"
     return f"{name} is invalid"
 
 
