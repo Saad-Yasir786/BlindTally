@@ -1,10 +1,14 @@
-from fastapi import Depends, Request
+from typing import Annotated
+
+from fastapi import Depends, Path, Request
 from sqlalchemy.orm import Session
 
 from app import security
 from app.db import get_db
 from app.errors import ApiError
 from app.models import User
+
+PathId = Annotated[int, Path(ge=1, le=2147483647)]
 
 
 def find_user(request: Request, db: Session):

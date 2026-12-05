@@ -44,6 +44,10 @@ def field_msg(e):
         return f"{name} is required"
     if t == "extra_forbidden":
         return f"{name} is not allowed"
+    if t == "timezone_aware":
+        return f"{name} needs a timezone"
+    if t in ("string_too_short", "string_too_long"):
+        return f"{name} has the wrong length"
     if t.startswith("bt_"):
         return f"{name} {e['msg']}"
     return f"{name} is invalid"
