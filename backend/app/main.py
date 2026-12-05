@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import errors
 from app.config import settings
-from app.routers import auth, meta
+from app.routers import admin, auth, elections, meta
 
 dev = settings.env == "dev"
 MAX_BODY = 10_000
@@ -58,3 +58,5 @@ app.add_middleware(
 
 app.include_router(meta.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(elections.router, prefix="/api/v1")
+app.include_router(admin.router, prefix="/api/v1")

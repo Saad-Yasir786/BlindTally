@@ -1,6 +1,8 @@
 import re
+from datetime import datetime, timezone
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 from pydantic_core import PydanticCustomError
 
 from app.crypto import clean_student_id
@@ -78,3 +80,67 @@ class ChangePasswordIn(Strict):
     @classmethod
     def check_new(cls, v):
         return strong(v)
+
+
+def clean_text(v, keep=""):
+    for c in v:
+        if (ord(c) < 32 and c not in keep) or ord(c) == 127:
+            raise bad("ctrl", "has invalid characters")
+    return v
+
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class ElectionIn(Strict):
+    title: Title
+    description: Note | None = None
+    open_at: AwareDatetime
+    close_at: AwareDatetime
+
+    @field_validator("open_at", "close_at", mode="before")
+    @classmethod
+    def text_only(cls, v):
+        if not isinstance(v, str):
+            raise bad("date", "must be an ISO date string")
+        return v
+
+    @field_validator("title")
+    @classmethod
+    def check_title(cls, v):
+        return clean_text(v)
+
+    @field_validator("description")
+    @classmethod
+    def check_description(cls, v):
+        return clean_text(v, "\n\r\t") if v is not None else v
+
+    @field_validator("open_at")
+    @classmethod
+    def check_open(cls, v):
+        if v.year < 2000:
+            raise bad("old", "is too far in the past")
+        return v
+
+    @field_validator("close_at")
+    @classmethod
+    def check_close(cls, v, info):
+        if v.year > 2100:
+            raise bad("far", "is too far away")
+        start = info.data.get("open_at")
+        if start is not None and v <= start:
+            raise bad("window", "must be after open_at")
+        if v <= datetime.now(timezone.utc):
+            raise bad("past", "must be in the future")
+        return v
+
+
+class CandidateIn(Strict):
+    name: Name
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, v):
+        return clean_text(v)
