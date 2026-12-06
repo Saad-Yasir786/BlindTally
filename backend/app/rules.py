@@ -1,8 +1,16 @@
 from datetime import datetime, timezone
 
+from sqlalchemy import select
+
+from app.models import Election
+
 
 def utcnow():
     return datetime.now(timezone.utc)
+
+
+def lock_election(db, election_id, shared=False):
+    return db.scalar(select(Election).where(Election.id == election_id).with_for_update(read=shared))
 
 
 def iso(dt):

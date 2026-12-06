@@ -2,7 +2,7 @@ import re
 from datetime import datetime, timezone
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, StrictInt, StringConstraints, field_validator
 from pydantic_core import PydanticCustomError
 
 from app.crypto import clean_student_id
@@ -144,3 +144,7 @@ class CandidateIn(Strict):
     @classmethod
     def check_name(cls, v):
         return clean_text(v)
+
+
+class VoteIn(Strict):
+    candidate_id: StrictInt = Field(ge=1, le=2147483647)
