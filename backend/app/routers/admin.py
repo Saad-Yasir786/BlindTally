@@ -7,8 +7,8 @@ from app.crypto import decrypt_text
 from app.db import get_db
 from app.deps import PathId, require_admin
 from app.errors import ApiError, ok
-from app.models import Candidate, Election, User
-from app.rules import iso, state, utcnow, view
+from app.models import Ballot, Candidate, Election, User
+from app.rules import iso, lock_election, state, utcnow, view
 from app.schemas import CandidateIn, ElectionIn
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -63,11 +63,13 @@ def create_election(body: ElectionIn, admin: User = Depends(require_admin), db: 
 
 @router.post("/elections/{election_id}/candidates", status_code=201)
 def add_candidate(election_id: PathId, body: CandidateIn, db: Session = Depends(get_db)):
-    e = db.get(Election, election_id)
+    e = lock_election(db, election_id)
     if e is None:
         raise ApiError(404)
     if state(e) == "closed":
         raise ApiError(409, "election is closed")
+    if db.scalar(select(Ballot.id).where(Ballot.election_id == e.id).limit(1)) is not None:
+        raise ApiError(409, "voting has started")
     count = db.scalar(select(func.count()).select_from(Candidate).where(Candidate.election_id == e.id))
     if count >= MAX_CANDIDATES:
         raise ApiError(409, "too many candidates")
@@ -85,7 +87,7 @@ def add_candidate(election_id: PathId, body: CandidateIn, db: Session = Depends(
 
 @router.post("/elections/{election_id}/close")
 def close_election(election_id: PathId, db: Session = Depends(get_db)):
-    e = db.get(Election, election_id)
+    e = lock_election(db, election_id)
     if e is None:
         raise ApiError(404)
     if state(e) != "open":
