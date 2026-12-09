@@ -5,6 +5,7 @@ from collections import deque
 from fastapi import Request
 
 from app.errors import ApiError
+from app.net import client_ip
 
 hits = {}
 lock = threading.Lock()
@@ -17,7 +18,7 @@ def reset():
 
 def limit(name, count, secs):
     def check(request: Request):
-        ip = request.client.host if request.client else "unknown"
+        ip = client_ip(request)
         now = time.monotonic()
         with lock:
             q = hits.setdefault((name, ip), deque())

@@ -22,6 +22,7 @@ class Settings:
     server_ip: str
     cookie_secure: bool
     origins: tuple
+    trusted_proxy: str = ""
 
 
 def get(name):
@@ -78,10 +79,17 @@ def load():
     if not origins or any(o == "*" or not o.startswith(("http://", "https://")) for o in origins):
         errs.append("CORS_ORIGINS must be full origins, no wildcard")
 
+    proxy = get("TRUSTED_PROXY_IP")
+    if proxy:
+        try:
+            ipaddress.ip_address(proxy)
+        except ValueError:
+            errs.append("TRUSTED_PROXY_IP must be a valid ip address")
+
     if errs:
         raise RuntimeError("bad configuration:\n- " + "\n- ".join(errs))
 
-    return Settings(env, db_url, jwt_secret, fernet_key, ballot_key, index_key, server_ip, cs == "true", origins)
+    return Settings(env, db_url, jwt_secret, fernet_key, ballot_key, index_key, server_ip, cs == "true", origins, proxy)
 
 
 settings = load()
