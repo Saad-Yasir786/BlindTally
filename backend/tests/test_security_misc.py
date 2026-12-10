@@ -21,7 +21,8 @@ def test_health_envelope(client):
 
 def test_whoami(client):
     d = client.get(B + "/whoami").json()["data"]
-    assert set(d) == {"client_ip", "server_ip", "location"} and d["location"] in ("local", "remote")
+    assert set(d) == {"client_ip", "x_real_ip", "server_ip", "location"} and d["location"] in ("local", "remote")
+    assert d["x_real_ip"] is None
 
 
 def test_where_logic():
