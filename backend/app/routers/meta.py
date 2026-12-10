@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from app.config import settings
 from app.db import db_alive
 from app.errors import ok
+from app.net import peer, real_ip
 
 router = APIRouter()
 
@@ -26,5 +27,5 @@ def health():
 
 @router.get("/whoami")
 def whoami(request: Request):
-    ip = request.client.host if request.client else "unknown"
-    return ok({"client_ip": ip, "server_ip": settings.server_ip, "location": where(ip)})
+    ip = peer(request)
+    return ok({"client_ip": ip, "x_real_ip": real_ip(request), "server_ip": settings.server_ip, "location": where(ip)})
