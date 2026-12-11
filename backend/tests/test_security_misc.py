@@ -129,3 +129,35 @@ def test_bad_config_refuses_to_start(env, msg):
 def test_duplicate_keys_refused():
     r = run_env("import sys; sys.path.insert(0, '.'); import app.config", BALLOT_KEY=os.environ["FERNET_KEY"])
     assert r.returncode != 0
+
+
+@pytest.fixture
+def proxied(monkeypatch):
+    import dataclasses
+
+    from app import net
+
+    monkeypatch.setattr(net, "settings", dataclasses.replace(net.settings, trusted_proxy="testclient"))
+
+
+def test_whoami_shows_real_ip_header(client):
+    d = client.get(B + "/whoami", headers={"x-real-ip": "192.168.13.1"}).json()["data"]
+    assert d["client_ip"] == "testclient" and d["x_real_ip"] == "192.168.13.1"
+    d = client.get(B + "/whoami", headers={"x-real-ip": "junk"}).json()["data"]
+    assert d["x_real_ip"] is None
+
+
+def test_real_ip_ignored_without_trusted_proxy(client):
+    for i in range(10):
+        r = client.post(B + "/auth/register", json={}, headers={"x-real-ip": f"10.0.0.{i}"})
+        assert r.status_code == 400
+    r = client.post(B + "/auth/register", json={}, headers={"x-real-ip": "10.0.0.99"})
+    assert r.status_code == 429
+
+
+def test_rate_limit_per_real_ip_behind_proxy(client, proxied):
+    for i in range(10):
+        assert client.post(B + "/auth/register", json={}, headers={"x-real-ip": "10.0.0.1"}).status_code == 400
+    assert client.post(B + "/auth/register", json={}, headers={"x-real-ip": "10.0.0.1"}).status_code == 429
+    assert client.post(B + "/auth/register", json={}, headers={"x-real-ip": "10.0.0.2"}).status_code == 400
+    assert client.post(B + "/auth/register", json={}, headers={"x-real-ip": "junk"}).status_code == 400
