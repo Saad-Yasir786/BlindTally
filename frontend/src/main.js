@@ -1,10 +1,10 @@
 import { createApp } from 'vue'
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource/instrument-sans/400.css'
-import '@fontsource/instrument-sans/600.css'
+import '@fontsource-variable/archivo/standard.css'
 import '@fontsource/jetbrains-mono/400.css'
 import './styles.css'
 import App from './App.vue'
 import router from './router'
+import { wire } from './fx'
 
+wire()
 createApp(App).use(router).mount('#app')

@@ -2,6 +2,8 @@
 import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { auth, logout } from './auth'
+import Paper from './components/Paper.vue'
+import Foot from './components/Foot.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,9 +22,18 @@ async function out() {
 </script>
 
 <template>
+  <Paper />
   <header class="bar-top">
     <div class="wrap in">
-      <RouterLink to="/" class="brand">BlindTally</RouterLink>
+      <RouterLink to="/" class="brand">
+        <svg class="mark" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M3 11h20v12H3z" />
+          <path d="M8 11V3h10v8" />
+          <path d="M10 7.5l2 2 4-4" />
+          <path d="M9 15h8" />
+        </svg>
+        BlindTally
+      </RouterLink>
       <nav class="links" aria-label="Main">
         <template v-if="auth.user">
           <RouterLink to="/elections" class="keep">Elections</RouterLink>
@@ -31,12 +42,12 @@ async function out() {
         </template>
         <RouterLink to="/status">Status</RouterLink>
         <template v-if="auth.user">
-          <span class="who mono">{{ auth.user.email }}</span>
+          <span class="who">{{ auth.user.email }}</span>
           <button class="btn sm" @click="out">Sign out</button>
         </template>
         <template v-else>
           <RouterLink to="/login" class="keep">Sign in</RouterLink>
-          <RouterLink to="/register" class="btn sm">Register</RouterLink>
+          <RouterLink to="/register" class="btn sm pri">Register</RouterLink>
         </template>
       </nav>
     </div>
@@ -44,12 +55,7 @@ async function out() {
   <main>
     <RouterView :key="route.fullPath" />
   </main>
-  <footer class="foot">
-    <div class="wrap in">
-      <span class="mono">Data Communication and Computer Networks Lab. Project 01.</span>
-      <span class="mono">Saad Yasir and Ahmed Rana</span>
-    </div>
-  </footer>
+  <Foot />
 </template>
 
 <style scoped>
@@ -58,8 +64,14 @@ async function out() {
   top: 0;
   z-index: 5;
   height: 64px;
-  background: var(--bg);
+  background: rgba(237, 240, 234, 0.94);
   border-bottom: 1px solid var(--line);
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
 }
 
 .in {
@@ -71,10 +83,26 @@ async function out() {
 }
 
 .brand {
-  font-family: 'Bricolage Grotesque Variable', sans-serif;
-  font-weight: 700;
-  font-size: 22px;
-  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-stretch: 122%;
+  font-weight: 780;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+
+.mark path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.mark path:nth-child(3) {
+  stroke: var(--vio);
+  stroke-width: 2;
 }
 
 .links {
@@ -86,6 +114,7 @@ async function out() {
 
 .links a:not(.btn) {
   color: var(--mut);
+  transition: color 0.15s var(--ease);
 }
 
 .links a:not(.btn):hover,
@@ -98,15 +127,8 @@ async function out() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.foot {
-  border-top: 1px solid var(--line);
-  padding: var(--sp5) 0 var(--sp6);
-}
-
-.foot .in {
-  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--dim);
 }
 
 @media (max-width: 800px) {
