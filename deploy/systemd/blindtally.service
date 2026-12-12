@@ -1,0 +1,19 @@
+[Unit]
+Description=BlindTally backend
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+StartLimitIntervalSec=0
+
+[Service]
+User=blindtally
+Group=blindtally
+WorkingDirectory=/opt/blindtally/backend
+ExecStart=/opt/blindtally/backend/.venv/bin/gunicorn app.main:app -k uvicorn_worker.UvicornWorker -w 2 -b 192.168.13.20:8000
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
