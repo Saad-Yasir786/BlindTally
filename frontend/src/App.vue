@@ -25,8 +25,11 @@ async function out() {
       <RouterLink to="/" class="brand">BlindTally</RouterLink>
       <nav class="links" aria-label="Main">
         <template v-if="auth.user">
+          <RouterLink to="/elections" class="keep">Elections</RouterLink>
+          <RouterLink v-if="auth.user.role === 'admin'" to="/admin">Admin</RouterLink>
           <RouterLink to="/password">Password</RouterLink>
         </template>
+        <RouterLink to="/status">Status</RouterLink>
         <template v-if="auth.user">
           <span class="who mono">{{ auth.user.email }}</span>
           <button class="btn sm" @click="out">Sign out</button>
