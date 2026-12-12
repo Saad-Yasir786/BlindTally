@@ -14,8 +14,8 @@ watch(
 )
 
 async function out() {
+  await router.push('/')
   await logout()
-  router.push('/')
 }
 </script>
 

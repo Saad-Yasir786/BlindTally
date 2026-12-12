@@ -31,7 +31,7 @@ function line(e) {
   <div class="wrap page">
     <div class="top">
       <h1>Elections</h1>
-      <RouterLink v-if="auth.user.role === 'admin'" to="/admin" class="btn">Manage</RouterLink>
+      <RouterLink v-if="auth.user?.role === 'admin'" to="/admin" class="btn">Manage</RouterLink>
     </div>
     <p v-if="auth.user && auth.user.role !== 'admin' && !auth.user.is_approved" class="msg note" role="status" style="margin-bottom: 24px">
       Your account is waiting for admin approval. You can look around, but you cannot vote yet.

@@ -19,9 +19,9 @@ const asking = ref(false)
 const now = ref(Date.now())
 let tm = null
 
-const isAdmin = computed(() => auth.user.role === 'admin')
+const isAdmin = computed(() => auth.user?.role === 'admin')
 const canVote = computed(
-  () => e.value && e.value.state === 'open' && !e.value.has_voted && auth.user.role === 'user' && auth.user.is_approved
+  () => e.value && e.value.state === 'open' && !e.value.has_voted && auth.user?.role === 'user' && auth.user?.is_approved
 )
 const picked = computed(() => (e.value ? e.value.candidates.find((c) => c.id === pick.value) : null))
 const names = { scheduled: 'Upcoming', open: 'Open', closed: 'Closed' }
@@ -159,7 +159,7 @@ async function close() {
 
         <template v-else>
           <div v-for="c in e.candidates" :key="c.id" class="row"><div class="grow t">{{ c.name }}</div></div>
-          <p v-if="e.state === 'open' && auth.user.role === 'user' && !auth.user.is_approved" class="msg note">
+          <p v-if="e.state === 'open' && auth.user?.role === 'user' && !auth.user?.is_approved" class="msg note">
             Your account is waiting for admin approval, so you cannot vote yet.
           </p>
           <p v-if="e.state === 'open' && isAdmin" class="msg note">Admins can run elections but cannot vote.</p>
@@ -170,7 +170,7 @@ async function close() {
         <h2>Results</h2>
         <p v-if="!res" class="muted">Results could not be loaded.</p>
         <template v-else>
-          <p class="muted">{{ res.total_ballots }} ballots from {{ res.total_voters }} voters.</p>
+          <p class="muted">{{ res.total_ballots }} {{ res.total_ballots === 1 ? 'ballot' : 'ballots' }} from {{ res.total_voters }} {{ res.total_voters === 1 ? 'voter' : 'voters' }}.</p>
           <div>
             <div v-for="r in res.results" :key="r.candidate_id" class="bar">
               <span>{{ r.name }}</span>

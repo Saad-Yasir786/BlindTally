@@ -406,7 +406,7 @@ import { auth } from '../auth'
       position: sticky;
       top: 64px;
       height: 700px;
-      overflow: hidden;
+      overflow: clip;
     }
     .h-rail,
     .h-hint {
