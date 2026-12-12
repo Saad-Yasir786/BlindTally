@@ -1,8 +1,11 @@
+import sys
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import errors
 from app.config import settings
+from app.net import peer, real_ip
 from app.routers import admin, auth, elections, meta, voting
 
 dev = settings.env == "dev"
@@ -45,6 +48,7 @@ async def guard(request, call_next):
     res.headers["Referrer-Policy"] = "no-referrer"
     if request.url.path.startswith("/api/"):
         res.headers["Cache-Control"] = "no-store"
+        print(f"{peer(request)} x-real-ip={real_ip(request) or '-'} {request.method} {request.url.path} {res.status_code}", file=sys.stderr, flush=True)
     return res
 
 
