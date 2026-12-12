@@ -54,8 +54,10 @@ python -m scripts.seed_admin
 5. Run
 
 ```
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+On the VMs the backend runs from `deploy/systemd/blindtally.service` (gunicorn, bound to 192.168.13.20:8000). See `deploy/README.md`.
 
 6. Test (see `docs/testing.md` for the test database)
 
@@ -125,7 +127,7 @@ Roles are `user` and `admin`. The admin is created by `seed_admin`, cannot be re
 
 ## Known limitations
 
-- An admin with direct database access could try to match participation and ballot insert order. Random read order, no timestamps and a fixed token time make it hard, not impossible
+- Participation and ballot rows are written in one transaction and share the same Postgres xmin, so anyone with database read access can link a voter to their ballot. Fixing this needs the ballot written separately from participation
 - The rate limiter is in memory, per process and per IP. Behind Nginx in Phase 3 every client looks like the proxy, so forwarded headers must be trusted there
 - Registering with a taken email or student id returns 409, which reveals that it exists
 - Logout ends every session of that user

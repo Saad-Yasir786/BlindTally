@@ -20,7 +20,7 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  if (!auth.ready) await loadMe()
+  if (!auth.ready || to.meta.auth) await loadMe()
   if (to.meta.auth && !auth.user) return { path: '/login', query: { next: to.fullPath } }
   if (to.meta.admin && auth.user && auth.user.role !== 'admin') return '/elections'
   if (to.meta.guest && auth.user) return '/elections'
