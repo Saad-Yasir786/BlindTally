@@ -161,3 +161,9 @@ def test_rate_limit_per_real_ip_behind_proxy(client, proxied):
     assert client.post(B + "/auth/register", json={}, headers={"x-real-ip": "10.0.0.1"}).status_code == 429
     assert client.post(B + "/auth/register", json={}, headers={"x-real-ip": "10.0.0.2"}).status_code == 400
     assert client.post(B + "/auth/register", json={}, headers={"x-real-ip": "junk"}).status_code == 400
+
+
+def test_request_log_line(client, capsys):
+    client.get(B + "/health", headers={"x-real-ip": "192.168.13.1"})
+    err = capsys.readouterr().err
+    assert "testclient x-real-ip=192.168.13.1 GET /api/v1/health 200" in err
