@@ -5,7 +5,7 @@ Subnet 192.168.13.0/24. VM1 is 192.168.13.10 (web), VM2 is 192.168.13.20 (api). 
 ## VM1: Nginx + frontend
 
 ```
-sudo hostnamectl set-hostname <rollnoA>-web
+sudo hostnamectl set-hostname bsai25013-web
 sudo cp deploy/netplan/vm1.yaml /etc/netplan/60-lab.yaml
 sudo chmod 600 /etc/netplan/60-lab.yaml
 sudo netplan apply
@@ -34,7 +34,7 @@ sudo systemctl enable nginx
 ## VM2: backend + PostgreSQL
 
 ```
-sudo hostnamectl set-hostname <rollnoA>-api
+sudo hostnamectl set-hostname bsai25013-api
 sudo cp deploy/netplan/vm2.yaml /etc/netplan/60-lab.yaml
 sudo chmod 600 /etc/netplan/60-lab.yaml
 sudo netplan apply
