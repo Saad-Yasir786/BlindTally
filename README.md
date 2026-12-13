@@ -2,7 +2,7 @@
 
 Secure campus voting. Students register, an admin approves them, each approved student casts one anonymous encrypted vote per election, and results stay hidden until the election closes.
 
-Data Communication and Computer Networks Lab, Project 01, Phase 1 (backend, database, sockets).
+Data Communication and Computer Networks Lab, Project 01, Phases 1 and 2: backend, database, sockets, Vue frontend and a two VM deployment.
 
 ## Stack
 
@@ -12,6 +12,9 @@ Data Communication and Computer Networks Lab, Project 01, Phase 1 (backend, data
 | Database | PostgreSQL 16, SQLAlchemy ORM, psycopg2-binary |
 | Auth | PyJWT (HS256) in an HttpOnly cookie, bcrypt |
 | Encryption | cryptography (Fernet), HMAC-SHA256 blind index |
+| Frontend | Vue 3, Vite, vue-router, plain `fetch` |
+| Web server | Nginx on VM1, serves the build and proxies `/api/` |
+| App server | gunicorn with uvicorn workers on VM2, run by systemd |
 | Sockets | Python `socket`, port 9000 (`sockets/`) |
 | Tests | pytest |
 
@@ -38,8 +41,9 @@ python -m scripts.gen_secrets
 | FERNET_KEY | encrypts student ids |
 | BALLOT_KEY | encrypts votes |
 | SERVER_IP | this laptop's LAN IP (`ipconfig`) |
-| COOKIE_SECURE | `false` until HTTPS (Phase 3), must be `true` when ENV=prod |
-| CORS_ORIGINS | comma separated full origins, no wildcard |
+| COOKIE_SECURE | `false` while the site is served over plain HTTP, must be `true` when ENV=prod |
+| CORS_ORIGINS | comma separated full origins, no wildcard. `http://localhost:5173` on the laptop, `http://192.168.13.10` on the VMs |
+| TRUSTED_PROXY_IP | leave empty on the laptop, VM1's address (192.168.13.10) on VM2 |
 | ADMIN_EMAIL, ADMIN_PASSWORD | only for the seed step |
 
 The four keys must all be different. Each laptop has its own `.env`. Losing or changing FERNET_KEY or BALLOT_KEY makes existing encrypted data unreadable.
@@ -57,8 +61,6 @@ python -m scripts.seed_admin
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-On the VMs the backend runs from `deploy/systemd/blindtally.service` (gunicorn, bound to 192.168.13.20:8000). See `deploy/README.md`.
-
 6. Test (see `docs/testing.md` for the test database)
 
 ```
@@ -68,6 +70,35 @@ python -m pytest -q
 
 Sockets and their four tests: `docs/socket_tests.md`.
 
+## Frontend
+
+Node 20.19 or newer. Start the backend first, then in a second terminal:
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The dev server sends `/api` requests to `127.0.0.1:8000`, so the browser only talks to one origin and the cookie works.
+
+`npm run build` writes `frontend/dist`, which is what gets copied to VM1.
+
+Pages: home, register, sign in, change password, elections (list and ballot with results), admin (approvals, new election, candidates, close) and a status page that shows `/health` and `/whoami`.
+
+## Deployment
+
+Two Ubuntu Server VMs on a host-only network, 192.168.13.0/24, static IPs with netplan and no gateway on that adapter.
+
+| VM | Address | Runs |
+| --- | --- | --- |
+| bsai25013-web | 192.168.13.10 | Nginx, the frontend build |
+| bsai25013-api | 192.168.13.20 | gunicorn (`blindtally.service`), PostgreSQL on 127.0.0.1 |
+
+The browser only talks to VM1. Nginx serves the build, falls back to `index.html` for Vue routes, and proxies `/api/` to `http://api.lab.local:8000` with `X-Real-IP` and `X-Forwarded-For`. `api.lab.local` is mapped to VM2 in `/etc/hosts` on VM1.
+
+Step by step commands are in `deploy/README.md`, the configs are in `deploy/`.
+
 ## API
 
 Prefix `/api/v1`. Every response is `{"success": bool, "data": ..., "error": str or null}`. Invalid input is 400 (never 422), unexpected failures are a generic 500.
@@ -75,7 +106,7 @@ Prefix `/api/v1`. Every response is `{"success": bool, "data": ..., "error": str
 | Method | Path | Who | Result |
 | --- | --- | --- | --- |
 | GET | /health | anyone | hostname, ip, database true/false |
-| GET | /whoami | anyone | client ip, server ip, local or remote |
+| GET | /whoami | anyone | client ip (socket peer), x_real_ip, server ip, local or remote |
 | POST | /auth/register | anyone | 201, account waits for approval |
 | POST | /auth/login | anyone | 200 + cookie, generic 401 on any failure |
 | POST | /auth/logout | anyone | 200, kills all tokens of the user |
@@ -128,13 +159,14 @@ Roles are `user` and `admin`. The admin is created by `seed_admin`, cannot be re
 ## Known limitations
 
 - Participation and ballot rows are written in one transaction and share the same Postgres xmin, so anyone with database read access can link a voter to their ballot. Fixing this needs the ballot written separately from participation
-- The rate limiter is in memory, per process and per IP. Behind Nginx in Phase 3 every client looks like the proxy, so forwarded headers must be trusted there
+- The rate limiter is in memory, per worker and per IP. Behind Nginx it uses `X-Real-IP`, and only when the connection comes from `TRUSTED_PROXY_IP`, otherwise every client would look like the proxy
+- The site runs over plain HTTP, so traffic and the cookie are not encrypted in transit
 - Registering with a taken email or student id returns 409, which reveals that it exists
 - Logout ends every session of that user
 - No email verification, the admin approval is the trust step
 - A JWT is signed, not encrypted: anyone holding it can read its claims
 - Role checks are FastAPI dependencies on routes (`require_admin`, `require_member`) instead of ASGI middleware, so each protected route states its rule and none can be skipped by path matching
-- `/whoami` uses the socket peer address, behind a proxy it needs the same forwarded header handling
+- `/whoami` reports the socket peer as `client_ip`, so behind Nginx that is VM1, the real client is in `x_real_ip`
 
 ## Layout
 
@@ -142,6 +174,8 @@ Roles are `user` and `admin`. The admin is created by `seed_admin`, cannot be re
 backend/app        api code
 backend/scripts    init_db, seed_admin, gen_secrets
 backend/tests      pytest suite
+frontend           Vue 3 app (src, vite config)
+deploy             nginx, systemd, netplan, hosts and pg_hba lines, VM steps
 sockets            server.py, client.py
-docs               setup, socket tests, evidence, report notes
+docs               setup, socket tests, testing, Phase 2 evidence
 ```
