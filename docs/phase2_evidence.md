@@ -16,8 +16,8 @@ Fill the table with the MAC of the host-only adapter (`ip link`).
 
 | Hostname | Lab IP / mask | Gateway | MAC | Role |
 |---|---|---|---|---|
-| bsai25013-web | 192.168.13.10/24 | none (on-link) | | VM1: Nginx + frontend |
-| bsai25013-api | 192.168.13.20/24 | none (on-link) | | VM2: backend + PostgreSQL |
+| bsai25013-web | 192.168.13.10/24 | none (on-link) | 08:00:27:c4:10:f6 | VM1: Nginx + frontend |
+| bsai25013-api | 192.168.13.20/24 | none (on-link) | 08:00:27:ab:15:10 | VM2: backend + PostgreSQL |
 
 ## Connectivity
 

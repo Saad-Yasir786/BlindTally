@@ -17,13 +17,13 @@ sudo mkdir -p /var/www/app
 From the laptop after `npm run build`:
 
 ```
-scp -r frontend/dist/* <user>@192.168.13.10:/tmp/app/
+scp -r frontend/dist <user>@192.168.13.10:/tmp/
 ```
 
 On VM1:
 
 ```
-sudo cp -r /tmp/app/* /var/www/app/
+sudo cp -r /tmp/dist/* /var/www/app/
 sudo cp deploy/nginx/lab /etc/nginx/sites-available/lab
 sudo ln -sf /etc/nginx/sites-available/lab /etc/nginx/sites-enabled/lab
 sudo rm -f /etc/nginx/sites-enabled/default
@@ -45,11 +45,11 @@ In `postgresql.conf` set `listen_addresses = 'localhost'` and `password_encrypti
 
 ```
 sudo useradd -r -s /usr/sbin/nologin blindtally
-sudo mkdir -p /opt/blindtally && sudo cp -r backend /opt/blindtally/
+sudo mkdir -p /opt/blindtally && sudo cp -r backend deploy /opt/blindtally/
 cd /opt/blindtally/backend
 sudo python3 -m venv .venv
 sudo .venv/bin/pip install -r requirements.txt
-sudo cp ../../deploy/vm2.env.example .env
+sudo cp ../deploy/vm2.env.example .env
 ```
 
 Edit `.env`: generate the four keys with `.venv/bin/python -m scripts.gen_secrets`, set the database password and `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
@@ -59,7 +59,7 @@ sudo chown -R blindtally: /opt/blindtally
 sudo chmod 600 /opt/blindtally/backend/.env
 sudo -u blindtally .venv/bin/python -m scripts.init_db
 sudo -u blindtally .venv/bin/python -m scripts.seed_admin
-sudo cp deploy/systemd/blindtally.service /etc/systemd/system/
+sudo cp ../deploy/systemd/blindtally.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now postgresql blindtally
 ```
